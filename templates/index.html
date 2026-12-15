@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPA / SGPA Calculator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page-wrapper">
+        <section class="calculator-card" aria-labelledby="app-title">
+            <header class="card-header">
+                <h1 id="app-title">GPA / SGPA Calculator</h1>
+                <p class="subtitle">10-Point Grading Scale &bull; Enter your subjects, credits, and grades</p>
+            </header>
+
+            <div class="scale-strip" aria-label="Grading scale reference">
+                {% for grade, point in grade_points.items() %}
+                <span class="scale-pill"><strong>{{ grade }}</strong> {{ point }}</span>
+                {% endfor %}
+            </div>
+
+            {% if error %}
+            <div class="alert-error" role="alert">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('index') }}" id="gpa-form" novalidate>
+                <div class="table-header" aria-hidden="true">
+                    <span>Subject Name</span>
+                    <span>Credits</span>
+                    <span>Grade</span>
+                    <span></span>
+                </div>
+
+                <div id="subjects-container" class="subjects-list">
+                    {% for row in rows %}
+                    <div class="subject-row">
+                        <div class="field-group">
+                            <label class="mobile-label">Subject Name</label>
+                            <input
+                                type="text"
+                                name="subject_name[]"
+                                value="{{ row.name }}"
+                                placeholder="e.g. Mathematics"
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <div class="field-group">
+                            <label class="mobile-label">Credits</label>
+                            <input
+                                type="number"
+                                name="credits[]"
+                                value="{{ row.credits }}"
+                                placeholder="e.g. 3"
+                                min="1"
+                                step="0.5"
+                            >
+                        </div>
+
+                        <div class="field-group">
+                            <label class="mobile-label">Grade</label>
+                            <select name="grade[]">
+                                <option value="">Select</option>
+                                {% for grade, point in grade_points.items() %}
+                                <option value="{{ grade }}" {% if row.grade == grade %}selected{% endif %}>
+                                    {{ grade }} ({{ point }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <button type="button" class="btn-remove" title="Remove subject" aria-label="Remove subject">
+                            Remove
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" id="add-subject-btn" class="btn-secondary">
+                        + Add Subject
+                    </button>
+                    <div class="primary-actions">
+                        <a href="{{ url_for('index') }}" class="btn-ghost">Reset</a>
+                        <button type="submit" class="btn-primary">Calculate GPA</button>
+                    </div>
+                </div>
+            </form>
+
+            {% if result %}
+            <section class="result-box status-{{ result.status | lower | replace(' ', '-') }}" aria-live="polite">
+                <div class="result-main">
+                    <span class="result-label">Calculated SGPA / GPA</span>
+                    <div class="result-value">{{ result.gpa }}</div>
+                </div>
+                <div class="result-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Credits Earned</span>
+                        <span class="meta-value">
+                            {{ result.earned_credits }}{% if result.earned_credits != result.total_credits %} / {{ result.total_credits }}{% endif %}
+                        </span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Subjects</span>
+                        <span class="meta-value">{{ result.subjects_count }}</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Performance</span>
+                        <span class="status-badge">{{ result.status }}</span>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
+        </section>
+    </main>
+
+    <template id="subject-row-template">
+        <div class="subject-row">
+            <div class="field-group">
+                <label class="mobile-label">Subject Name</label>
+                <input
+                    type="text"
+                    name="subject_name[]"
+                    value=""
+                    placeholder="e.g. Mathematics"
+                    autocomplete="off"
+                >
+            </div>
+
+            <div class="field-group">
+                <label class="mobile-label">Credits</label>
+                <input
+                    type="number"
+                    name="credits[]"
+                    value=""
+                    placeholder="e.g. 3"
+                    min="1"
+                    step="0.5"
+                >
+            </div>
+
+            <div class="field-group">
+                <label class="mobile-label">Grade</label>
+                <select name="grade[]">
+                    <option value="">Select</option>
+                    {% for grade, point in grade_points.items() %}
+                    <option value="{{ grade }}">{{ grade }} ({{ point }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="button" class="btn-remove" title="Remove subject" aria-label="Remove subject">
+                Remove
+            </button>
+        </div>
+    </template>
+
+    <script>
+        const container = document.getElementById("subjects-container");
+        const addBtn = document.getElementById("add-subject-btn");
+        const template = document.getElementById("subject-row-template");
+
+        addBtn.addEventListener("click", () => {
+            const clone = template.content.cloneNode(true);
+            container.appendChild(clone);
+        });
+
+        container.addEventListener("click", (event) => {
+            if (!event.target.classList.contains("btn-remove")) return;
+            const row = event.target.closest(".subject-row");
+            if (container.children.length > 1) {
+                row.remove();
+            } else {
+                row.querySelectorAll("input, select").forEach((el) => {
+                    el.value = "";
+                });
+            }
+        });
+    </script>
+</body>
+</html>
